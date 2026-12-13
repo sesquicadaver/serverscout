@@ -4,6 +4,8 @@ Lightweight SSH-based security scanner for Linux servers.
 
 Checks open ports, firewall rules, SSH config, and malware persistence — no agent required.
 
+![serverscout report](docs/screenshot.png)
+
 ## Install
 
 ```bash
