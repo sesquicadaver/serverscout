@@ -4,7 +4,7 @@ import sys
 import click
 from rich.console import Console
 
-from .engine import run_scan
+from .engine import exit_code, run_scan
 
 
 @click.command()
@@ -36,8 +36,7 @@ def scan(host, user, key, password, port, accept_new, as_json):
     elif outcome["status"] == "error":
         Console(stderr=True).print(f"[red]{host}: {outcome['error']}[/red]")
 
-    if outcome["status"] == "error":
-        sys.exit(2)
+    sys.exit(exit_code(outcome))
 
 
 if __name__ == "__main__":

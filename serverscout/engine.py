@@ -66,3 +66,13 @@ def run_scan(servers: list[dict], report: bool = True) -> dict:
             all_results[host] = outcome
 
     return all_results
+
+
+def exit_code(outcome: dict) -> int:
+    """0 clean, 1 findings (warn or critical), 2 scan error."""
+    if outcome["status"] == "error":
+        return 2
+    for findings in outcome["results"].values():
+        if any(severity != "ok" for severity, _ in findings):
+            return 1
+    return 0
