@@ -18,7 +18,31 @@ serverscout --host 1.2.3.4 --password mypass
 serverscout --host 1.2.3.4 --key ~/.ssh/id_rsa --json
 ```
 
-Exit codes: `0` clean, `1` warnings or critical findings, `2` scan error (connection, auth, host key).
+### Several servers
+
+Describe hosts in a TOML file:
+
+```toml
+[defaults]
+user = "root"
+key = "~/.ssh/id_rsa"
+
+[[hosts]]
+host = "1.2.3.4"
+groups = ["web"]
+
+[[hosts]]
+host = "5.6.7.8"
+port = 2222
+groups = ["db"]
+```
+
+```bash
+serverscout --inventory hosts.toml
+serverscout --inventory hosts.toml --group web --json
+```
+
+`--json` prints `{host: {"status": "ok", "results": {...}}}` for every host. Exit codes: `0` clean, `1` warnings or critical findings, `2` scan error (connection, auth, host key). With several hosts the worst code wins.
 
 ## Python usage
 

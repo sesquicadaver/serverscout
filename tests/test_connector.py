@@ -44,3 +44,35 @@ def test_accept_new_uses_known_hosts_file(fake_client, tmp_path):
     assert isinstance(fake_client.policy, paramiko.AutoAddPolicy)
     assert known_hosts.exists()
     assert str(known_hosts) in fake_client.loaded
+
+
+def test_key_path_is_expanded(fake_client, monkeypatch):
+    monkeypatch.setenv("HOME", "/home/me")
+    monkeypatch.setenv("USERPROFILE", "/home/me")
+    connector.Connector("1.2.3.4", key_path="~/.ssh/id_rsa").connect()
+    assert fake_client.kwargs["key_filename"].startswith("/home/me")
+
+
+def test_no_key_passes_none(fake_client):
+    connector.Connector("1.2.3.4").connect()
+    assert fake_client.kwargs["key_filename"] is None
+
+
+class FakeStream:
+    def __init__(self, data: bytes, status: int = 0):
+        self.data = data
+        self.channel = type("Chan", (), {"recv_exit_status": lambda _: status})()
+
+    def read(self):
+        return self.data
+
+
+def test_run_full_returns_stderr_and_status():
+    class Client:
+        def exec_command(self, cmd, timeout):
+            return None, FakeStream(b" out \n", 3), FakeStream(b"oops")
+
+    conn = connector.Connector("1.2.3.4")
+    conn.client = Client()
+    assert conn.run_full("false") == ("out", "oops", 3)
+    assert conn.run("false") == "out"

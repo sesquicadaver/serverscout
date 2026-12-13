@@ -1,8 +1,16 @@
+import os
 from pathlib import Path
+from typing import NamedTuple
 
 import paramiko
 
 KNOWN_HOSTS = Path.home() / ".ssh" / "known_hosts"
+
+
+class RunResult(NamedTuple):
+    stdout: str
+    stderr: str
+    status: int
 
 
 class Connector:
@@ -38,14 +46,19 @@ class Connector:
             hostname=self.host,
             port=self.port,
             username=self.user,
-            key_filename=self.key_path,
+            key_filename=os.path.expanduser(self.key_path) if self.key_path else None,
             password=self.password,
         )
         return self
 
+    def run_full(self, cmd: str, timeout: float = 30) -> RunResult:
+        _, stdout, stderr = self.client.exec_command(cmd, timeout=timeout)
+        out = stdout.read().decode(errors="replace").strip()
+        err = stderr.read().decode(errors="replace").strip()
+        return RunResult(out, err, stdout.channel.recv_exit_status())
+
     def run(self, cmd: str) -> str:
-        _, stdout, _ = self.client.exec_command(cmd)
-        return stdout.read().decode().strip()
+        return self.run_full(cmd).stdout
 
     def disconnect(self):
         if self.client:
