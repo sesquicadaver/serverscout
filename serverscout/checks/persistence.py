@@ -1,3 +1,6 @@
+import shlex
+
+
 class Persistence:
     def __init__(self, conn):
         self.conn = conn
@@ -16,7 +19,7 @@ class Persistence:
         # check crontab for all users with login shells
         users = self.conn.run("getent passwd | awk -F: '$7 !~ /nologin|false/ {print $1}'")
         for user in users.splitlines():
-            cron = self.conn.run(f"crontab -u {user} -l 2>/dev/null")
+            cron = self.conn.run(f"crontab -u {shlex.quote(user)} -l 2>/dev/null")
             if cron and "no crontab" not in cron:
                 for line in cron.splitlines():
                     line = line.strip()

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "serverscout"
-version = "0.1.1"
+version = "1.0.0"
 description = "Lightweight SSH-based security scanner for Linux servers"
 readme = "README.md"
 license = "MIT"
@@ -13,7 +13,7 @@ requires-python = ">=3.11"
 authors = [{ name = "w1cee" }]
 keywords = ["security", "ssh", "scanner", "linux", "audit"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: System Administrators",
     "Operating System :: OS Independent",
@@ -62,8 +62,9 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S603", "S607"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers -m 'not integration'"
+markers = ["integration: needs docker, runs sshd in a container"]
