@@ -15,7 +15,10 @@ pip install serverscout
 ```bash
 serverscout --host 1.2.3.4 --key ~/.ssh/id_rsa
 serverscout --host 1.2.3.4 --password mypass
+serverscout --host 1.2.3.4 --key ~/.ssh/id_rsa --json
 ```
+
+Exit codes: `0` clean, `1` warnings or critical findings, `2` scan error (connection, auth, host key).
 
 ## Python usage
 
