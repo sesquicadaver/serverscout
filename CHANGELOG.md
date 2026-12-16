@@ -4,6 +4,7 @@
 
 ### Added
 - `--local` scans the machine running serverscout. The same checks run in a local shell, with no SSH session. The Python API is `{"local": true}`. The result key is `localhost`.
+- The README explains how to install from this repository on Python 3.11 or 3.12 when the system Python is 3.10, including Ubuntu 22.04.
 
 ## 1.1.0
 

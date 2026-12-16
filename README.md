@@ -8,6 +8,28 @@ Checks open ports, firewall rules, SSH config, and malware persistence — no ag
 
 ## Install
 
+Python 3.11 or newer. The scanner reads inventory files with `tomllib`, which is not in Python 3.10. Ubuntu 22.04 ships 3.10.12, so `python3 -m venv` on that release fails with `requires a different Python: 3.10.12 not in '>=3.11'`.
+
+`--local` is on branch `tws/local-mode-235a` until that branch is merged. After the merge, drop `@tws/local-mode-235a` from the URL.
+
+### uv
+
+```bash
+uv python install 3.12
+uv tool install --python 3.12 "git+https://github.com/sesquicadaver/serverscout.git@tws/local-mode-235a"
+```
+
+### Ubuntu 22.04 without uv
+
+```bash
+sudo apt install python3.11 python3.11-venv
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install "git+https://github.com/sesquicadaver/serverscout.git@tws/local-mode-235a"
+```
+
+The published package also needs Python 3.11 or newer:
+
 ```bash
 pip install serverscout
 ```
