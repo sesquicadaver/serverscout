@@ -4,6 +4,8 @@ Lightweight SSH-based security scanner for Linux servers.
 
 Checks open ports, firewall rules, SSH config, and malware persistence — no agent required.
 
+This repository is a fork of [w1cee/serverscout](https://github.com/w1cee/serverscout) 1.0.0 (`c07789e`). [What this fork changes](#compared-with-the-original).
+
 ![serverscout report](docs/screenshot.png)
 
 ## Install
@@ -156,3 +158,27 @@ On each server the scan runs the commands below. It does not install them. When 
 | `id` | `coreutils` | Whether the scan is running as root |
 | `cat` | `coreutils` | `sshd_config` and shell startup files |
 | `ls` | `coreutils` | Postgres user systemd units |
+
+## Compared with the original
+
+Baseline: [w1cee/serverscout](https://github.com/w1cee/serverscout) 1.0.0, commit `c07789e` (13 Dec 2026). This fork is 1.2.0. The original `main` has not moved past that commit.
+
+### Scanning
+
+- `--local` and `{"local": true}` run the same checks on the machine where serverscout is installed. No SSH session is opened. The result key is `localhost`.
+- Each result is keyed by `host:port`. IPv6 is `[2001:db8::1]:22`. Two ports on one address stay separate. A duplicate target is an error.
+- An SSH connect gives up after 10 seconds on TCP and on the banner, so a blackholed route cannot hang the scan.
+
+### Fewer false results
+
+- A dangerous port is reported when it listens on a wildcard or a public address. Loopback, link-local, and private addresses stay quiet.
+- A missing `ss`, `find`, `ps`, `getent`, `awk`, `crontab`, `ls`, or `id` is reported as not checked. An empty result is no longer a clean result.
+- If `iptables`, `ip6tables`, and `nft` are all missing, the firewall check says so. Any one of them is enough. Missing `systemctl` is not reported as "fail2ban is not running".
+- `iptables` output no longer hides `ip6tables` or an nftables input chain. An IPv6 catch-all (`::/0`) is recognized.
+- Outgoing connections are classified by the peer port. A local listener on 4444, 9999, 1337, or 31337 is no longer reported as a suspicious outgoing connection.
+- One critical finding is "Needs attention". "Minor issues" is only for warnings whose score stays at 3 or below. A critical finding is never minor.
+
+### Documentation
+
+- The README lists every command the scan runs and the Debian/Ubuntu package that provides it.
+- Install instructions cover a machine whose system Python is 3.10, including Ubuntu 22.04: `uv` with Python 3.12, or a Python 3.11 virtual environment.
