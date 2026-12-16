@@ -28,6 +28,20 @@ def test_outgoing_peer_port_is_critical(fake_conn):
     )
 
 
+def test_missing_tools_are_not_a_clean_result(fake_conn):
+    conn = fake_conn()
+    conn.missing_commands = {"find", "getent", "ps", "ss", "ls", "crontab"}
+    findings = Persistence(conn).check()
+    text = " ".join(msg for _, msg in findings)
+    assert "find is not installed" in text
+    assert "getent or awk is not installed" in text
+    assert "ps is not installed" in text
+    assert "ss is not installed" in text
+    assert "ls is not installed" in text
+    assert "No executable files" not in text
+    assert "No systemd user services" not in text
+
+
 def test_local_listener_port_is_not_an_outgoing_connection(fake_conn):
     ss = (
         "Netid State Recv-Q Send-Q Local Address:Port Peer Address:Port\n"
