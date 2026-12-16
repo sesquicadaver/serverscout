@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+### Fixed
+- Outgoing connections are classified by the peer port. A local listener on 4444, 9999, 1337, or 31337 is no longer reported as a suspicious outgoing connection.
+- `iptables` output no longer hides `ip6tables` or an nftables input chain. IPv6 catch-all addresses (`::/0`) are recognized.
+- One critical finding is "Needs attention". "Minor issues" is reserved for warnings.
+- SSH connect uses a 10 second TCP and banner timeout, so a blackholed route cannot hang the scan.
+
+### Changed
+- Results are keyed by `host:port` (`[2001:db8::1]:22` for IPv6). Two ports on one address stay separate, and a duplicate target is an error instead of a silent overwrite.
+
 ## 1.0.0
 
 ### Added

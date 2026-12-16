@@ -1,5 +1,28 @@
 import shlex
 
+from .ports import parse_listener
+
+# Remote service ports that show up in commodity backdoors. The peer port is
+# what makes the connection outgoing; a local listener on the same number is not.
+SUSPICIOUS_PEER_PORTS = {9999, 4444, 1337, 31337}
+
+
+def peer_port(line: str) -> int | None:
+    """Return the peer port from one ``ss`` row, or None if it cannot be read.
+
+    ``ss`` prints the local address and then the peer address. Both look like
+    ``host:port``. The peer is the second of those, with or without a leading
+    Netid column (``tcp ESTAB ...`` versus ``ESTAB ...``).
+    """
+    ports = []
+    for token in line.split():
+        parsed = parse_listener(token)
+        if parsed is not None:
+            ports.append(parsed[1])
+    if len(ports) < 2:
+        return None
+    return ports[1]
+
 
 class Persistence:
     def __init__(self, conn):
@@ -56,19 +79,14 @@ class Persistence:
             if name in procs:
                 findings.append(("critical", f"Suspicious process detected: {name}"))
 
-        # check for outgoing connections on known malware ports
-        suspicious_conns = self.conn.run(
-            "ss -tnp state established 2>/dev/null | awk 'NR>1 {print $4, $5}'"
-        )
-        for line in suspicious_conns.splitlines():
-            parts = line.split()
-            if len(parts) >= 2:
-                dst = parts[1]
-                try:
-                    dst_port = int(dst.rsplit(":", 1)[-1])
-                except ValueError:
-                    continue
-                if dst_port in (9999, 4444, 1337, 31337):
-                    findings.append(("critical", f"Suspicious outgoing connection: {line}"))
+        # -n keeps the port numeric. -p is omitted: the process column is not
+        # needed and it hides rows from a non-root scan.
+        established = self.conn.run("ss -tn state established 2>/dev/null")
+        for line in established.splitlines():
+            port = peer_port(line)
+            if port in SUSPICIOUS_PEER_PORTS:
+                findings.append(
+                    ("critical", f"Suspicious outgoing connection to port {port}: {line.strip()}")
+                )
 
         return findings

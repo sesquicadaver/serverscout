@@ -5,6 +5,8 @@ from typing import NamedTuple
 import paramiko
 
 KNOWN_HOSTS = Path.home() / ".ssh" / "known_hosts"
+# TCP connect and SSH banner. A blackholed route must not hang the scan.
+CONNECT_TIMEOUT = 10
 
 
 class RunResult(NamedTuple):
@@ -22,6 +24,7 @@ class Connector:
         password: str | None = None,
         port: int = 22,
         accept_new: bool = False,
+        timeout: float = CONNECT_TIMEOUT,
     ):
         self.host = host
         self.user = user
@@ -29,6 +32,7 @@ class Connector:
         self.password = password
         self.port = port
         self.accept_new = accept_new
+        self.timeout = timeout
         self.client = None
 
     def connect(self):
@@ -48,6 +52,8 @@ class Connector:
             username=self.user,
             key_filename=os.path.expanduser(self.key_path) if self.key_path else None,
             password=self.password,
+            timeout=self.timeout,
+            banner_timeout=self.timeout,
         )
         return self
 
