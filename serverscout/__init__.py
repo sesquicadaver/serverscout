@@ -13,7 +13,7 @@ def scan(servers: list[dict], report: bool = True) -> dict:
         report:  print Rich report to stdout (default: True)
 
     Returns:
-        dict keyed by host with status and scan results per section
+        dict keyed by host:port with status and scan results per section
 
     Example:
         from serverscout import scan

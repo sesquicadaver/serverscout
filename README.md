@@ -44,7 +44,7 @@ serverscout --inventory hosts.toml
 serverscout --inventory hosts.toml --group web --json
 ```
 
-`--json` prints `{host: {"status": "ok", "results": {...}}}` for every host. Exit codes: `0` clean, `1` warnings or critical findings, `2` scan error (connection, auth, host key). With several hosts the worst code wins.
+`--json` prints `{"host:port": {"status": "ok", "results": {...}}}` for every target. IPv6 addresses are wrapped in brackets (`[2001:db8::1]:22`). Exit codes: `0` clean, `1` warnings or critical findings, `2` scan error (connection, auth, host key). With several hosts the worst code wins. SSH connect gives up after 10 seconds.
 
 ## Python usage
 

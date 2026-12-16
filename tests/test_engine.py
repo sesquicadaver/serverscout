@@ -61,5 +61,26 @@ def test_run_scan_keeps_going_after_error(stub_checks, monkeypatch):
 
     monkeypatch.setattr(engine, "scan_host", flaky)
     results = scan([{"host": "bad"}, {"host": "good"}], report=False)
-    assert results["bad"]["status"] == "error"
-    assert results["good"]["status"] == "ok"
+    assert results["bad:22"]["status"] == "error"
+    assert results["good:22"]["status"] == "ok"
+
+
+def test_ports_on_one_host_stay_separate(stub_checks):
+    results = scan(
+        [{"host": "h", "port": 22}, {"host": "h", "port": 2222}],
+        report=False,
+    )
+    assert set(results) == {"h:22", "h:2222"}
+    assert all(item["status"] == "ok" for item in results.values())
+
+
+def test_duplicate_target_is_an_error(stub_checks):
+    results = scan([{"host": "h"}, {"host": "h"}], report=False)
+    assert results == {"h:22": {"status": "error", "error": "duplicate target h:22"}}
+
+
+def test_missing_host_does_not_abort_the_batch(stub_checks):
+    results = scan([{}, {"host": "h"}], report=False)
+    assert results["h:22"]["status"] == "ok"
+    assert results["<invalid-1>"]["status"] == "error"
+    assert "no host" in results["<invalid-1>"]["error"]
