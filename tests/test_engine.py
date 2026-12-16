@@ -79,6 +79,34 @@ def test_duplicate_target_is_an_error(stub_checks):
     assert results == {"h:22": {"status": "error", "error": "duplicate target h:22"}}
 
 
+def test_scan_host_records_missing_commands(monkeypatch):
+    seen = {}
+
+    class Conn:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def run(self, cmd):
+            assert "command -v" in cmd
+            return "nft\ncrontab\n"
+
+    def check(conn):
+        seen["missing"] = set(conn.missing_commands)
+        return [("ok", "fine")]
+
+    monkeypatch.setattr(engine, "Connector", Conn)
+    monkeypatch.setattr(engine, "CHECKS", (("ports", "ports", check),))
+    outcome = engine.scan_host({"host": "h"})
+    assert outcome["status"] == "ok"
+    assert seen["missing"] == {"nft", "crontab"}
+
+
 def test_missing_host_does_not_abort_the_batch(stub_checks):
     results = scan([{}, {"host": "h"}], report=False)
     assert results["h:22"]["status"] == "ok"

@@ -114,6 +114,25 @@ def test_ip6tables_catch_all_without_opt_column(fake_conn):
     assert findings[0] == ("ok", "ip6tables INPUT ends with a catch-all DROP/REJECT rule")
 
 
+def test_missing_firewall_tools_are_not_reported_as_absent_rules(fake_conn):
+    conn = fake_conn({"id -u": "0"})
+    conn.missing_commands = {"iptables", "ip6tables", "nft", "systemctl"}
+    findings = Firewall(conn).check()
+    text = " ".join(msg for _, msg in findings)
+    assert "iptables, ip6tables and nft are not installed" in text
+    assert "systemctl is not installed" in text
+    assert "No firewall detected" not in text
+    assert "fail2ban is not running" not in text
+
+
+def test_one_firewall_tool_is_enough(fake_conn):
+    conn = fake_conn({IPT: IPT_POLICY_DROP})
+    conn.missing_commands = {"nft", "ip6tables"}
+    findings = Firewall(conn).check()
+    assert ("ok", "iptables INPUT policy is DROP") in findings
+    assert not any("not installed" in msg for _, msg in findings)
+
+
 def test_root_without_any_firewall_is_critical(fake_conn):
     findings = fw(fake_conn, **{"id -u": "0"})
     assert findings[0][0] == "critical"

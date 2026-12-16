@@ -10,6 +10,7 @@ from .checks.ports import Ports
 from .checks.ssh_config import SSHConfig
 from .connector import Connector
 from .inventory import target_key
+from .remote_commands import missing_commands
 from .reporter import Reporter
 
 # (result key, progress label, runner)
@@ -32,6 +33,8 @@ def scan_host(server: dict, on_step: Callable[[str], None] | None = None) -> dic
             port=server.get("port", 22),
             accept_new=server.get("accept_new", False),
         ) as conn:
+            if hasattr(conn, "run"):
+                conn.missing_commands = missing_commands(conn)
             results = {}
             for key, label, run in CHECKS:
                 if on_step:
