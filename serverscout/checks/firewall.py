@@ -1,5 +1,7 @@
 import re
 
+from ..remote_commands import absent
+
 INPUT_POLICY = re.compile(r"^Chain INPUT \(policy (\w+)")
 NFT_INPUT_HOOK = re.compile(r"hook\s+input\b[^;]*;\s*policy\s+(\w+)")
 NFT_COUNTER = re.compile(r"counter(\s+packets\s+\d+\s+bytes\s+\d+)?")
@@ -86,6 +88,8 @@ class Firewall:
         self.conn = conn
 
     def _rules_unreadable(self):
+        if absent(self.conn, "id"):
+            return ("warn", "id is not installed; firewall rules were not checked")
         if self.conn.run("id -u") == "0":
             return ("critical", "No firewall detected (neither iptables nor nftables)")
 
@@ -99,29 +103,47 @@ class Firewall:
         return ("warn", "Firewall rules need root to read, no ufw/firewalld/nftables service found")
 
     def check(self):
-        iptables = self.conn.run("iptables -L INPUT -n --line-numbers 2>/dev/null")
-        ip6tables = self.conn.run("ip6tables -L INPUT -n --line-numbers 2>/dev/null")
-        nft = self.conn.run("nft list ruleset 2>/dev/null")
-
         findings = []
-        if iptables:
-            findings.append(check_iptables(iptables))
-        if ip6tables:
-            findings.append(check_iptables(ip6tables, "ip6tables"))
-        if nft:
-            nft_finding = check_nft(nft)
-            # A ruleset with no filter hook is not a second warning when
-            # iptables or ip6tables already described a filter. A real input
-            # hook is always reported, even if iptables returned IPv4 rules.
-            if nft_finding[1] != NO_INPUT_CHAIN or not findings:
-                findings.append(nft_finding)
+        saw_tool = False
+        if not absent(self.conn, "iptables"):
+            saw_tool = True
+            iptables = self.conn.run("iptables -L INPUT -n --line-numbers 2>/dev/null")
+            if iptables:
+                findings.append(check_iptables(iptables))
+        if not absent(self.conn, "ip6tables"):
+            saw_tool = True
+            ip6tables = self.conn.run("ip6tables -L INPUT -n --line-numbers 2>/dev/null")
+            if ip6tables:
+                findings.append(check_iptables(ip6tables, "ip6tables"))
+        if not absent(self.conn, "nft"):
+            saw_tool = True
+            nft = self.conn.run("nft list ruleset 2>/dev/null")
+            if nft:
+                nft_finding = check_nft(nft)
+                # A ruleset with no filter hook is not a second warning when
+                # iptables or ip6tables already described a filter. A real input
+                # hook is always reported, even if iptables returned IPv4 rules.
+                if nft_finding[1] != NO_INPUT_CHAIN or not findings:
+                    findings.append(nft_finding)
         if not findings:
-            findings.append(self._rules_unreadable())
+            if saw_tool:
+                findings.append(self._rules_unreadable())
+            else:
+                findings.append(
+                    (
+                        "warn",
+                        "iptables, ip6tables and nft are not installed; "
+                        "firewall rules were not checked",
+                    )
+                )
 
-        fail2ban = self.conn.run("systemctl is-active fail2ban 2>/dev/null")
-        if fail2ban != "active":
-            findings.append(("warn", "fail2ban is not running"))
+        if absent(self.conn, "systemctl"):
+            findings.append(("warn", "systemctl is not installed; fail2ban was not checked"))
         else:
-            findings.append(("ok", "fail2ban is active"))
+            fail2ban = self.conn.run("systemctl is-active fail2ban 2>/dev/null")
+            if fail2ban != "active":
+                findings.append(("warn", "fail2ban is not running"))
+            else:
+                findings.append(("ok", "fail2ban is active"))
 
         return findings

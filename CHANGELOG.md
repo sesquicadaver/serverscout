@@ -2,7 +2,12 @@
 
 ## 1.1.0
 
+### Added
+- The README lists every command the scan runs on a server and the Debian/Ubuntu package that provides it.
+
 ### Fixed
+- A dangerous port bound to a public address is reported. Loopback, link-local, and private addresses stay ignored.
+- A missing `ss`, `find`, `ps`, `getent`, `awk`, `crontab`, `ls`, or `id` is reported as not checked. An empty result is no longer a clean result. If `iptables`, `ip6tables`, and `nft` are all missing, the firewall check says so. Missing `systemctl` is not reported as "fail2ban is not running".
 - Outgoing connections are classified by the peer port. A local listener on 4444, 9999, 1337, or 31337 is no longer reported as a suspicious outgoing connection.
 - `iptables` output no longer hides `ip6tables` or an nftables input chain. IPv6 catch-all addresses (`::/0`) are recognized.
 - One critical finding is "Needs attention". "Minor issues" is reserved for warnings.

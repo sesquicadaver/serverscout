@@ -97,7 +97,30 @@ with ThreadPoolExecutor(max_workers=10) as executor:
 
 | Section | Checks |
 |---|---|
-| Ports | Dangerous ports exposed to the internet (Redis, Postgres, MongoDB, etc.) |
+| Ports | Dangerous ports listening on a wildcard or public address (Redis, Postgres, MongoDB, etc.) |
 | Firewall | iptables/nftables rules, fail2ban |
 | SSH Config | Root login, password auth, empty passwords, X11 forwarding |
 | Persistence | Executables in /tmp, postgres crontab, known malware processes, suspicious outgoing connections |
+
+## Programs on the server
+
+The machine that runs serverscout needs Python 3.11 or newer. Paramiko speaks SSH itself, so an OpenSSH client is not required there.
+
+On each server the scan runs the commands below. It does not install them. When a command that a check needs is missing, that check is reported as not done: an empty result is not treated as clean. Firewall tools are alternatives — one of `iptables`, `ip6tables`, or `nft` is enough.
+
+| Command | Debian/Ubuntu package | Used for |
+|---|---|---|
+| `ss` | `iproute2` | Listening ports and outgoing connections |
+| `iptables` | `iptables` | IPv4 firewall |
+| `ip6tables` | `iptables` | IPv6 firewall |
+| `nft` | `nftables` | nftables ruleset |
+| `systemctl` | `systemd` | fail2ban, ufw, firewalld, and nftables service state |
+| `sshd` | `openssh-server` | Effective SSH configuration (`sshd -T`) |
+| `find` | `findutils` | Executables in `/tmp` and `/var/tmp` |
+| `ps` | `procps` | Known malware process names |
+| `getent` | `libc-bin` | Accounts for the crontab check |
+| `awk` | `mawk` | Account filter |
+| `crontab` | `cron` | Per-user crontabs |
+| `id` | `coreutils` | Whether the scan is running as root |
+| `cat` | `coreutils` | `sshd_config` and shell startup files |
+| `ls` | `coreutils` | Postgres user systemd units |
