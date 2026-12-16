@@ -8,7 +8,7 @@ from .checks.firewall import Firewall
 from .checks.persistence import Persistence
 from .checks.ports import Ports
 from .checks.ssh_config import SSHConfig
-from .connector import Connector
+from .connector import Connector, LocalConnector
 from .inventory import target_key
 from .remote_commands import missing_commands
 from .reporter import Reporter
@@ -22,17 +22,24 @@ CHECKS: tuple[tuple[str, str, Callable], ...] = (
 )
 
 
+def open_connector(server: dict):
+    """SSH to a remote host, or run commands locally when ``local`` is set."""
+    if server.get("local"):
+        return LocalConnector()
+    return Connector(
+        host=server["host"],
+        user=server.get("user", "root"),
+        key_path=server.get("key"),
+        password=server.get("password"),
+        port=server.get("port", 22),
+        accept_new=server.get("accept_new", False),
+    )
+
+
 def scan_host(server: dict, on_step: Callable[[str], None] | None = None) -> dict:
     """Run all checks against one server and return its status and results."""
     try:
-        with Connector(
-            host=server["host"],
-            user=server.get("user", "root"),
-            key_path=server.get("key"),
-            password=server.get("password"),
-            port=server.get("port", 22),
-            accept_new=server.get("accept_new", False),
-        ) as conn:
+        with open_connector(server) as conn:
             if hasattr(conn, "run"):
                 conn.missing_commands = missing_commands(conn)
             results = {}
@@ -46,7 +53,7 @@ def scan_host(server: dict, on_step: Callable[[str], None] | None = None) -> dic
 
 
 def run_scan(servers: list[dict], report: bool = True) -> dict:
-    """Scan servers one by one, keyed by host:port. Optionally print the report."""
+    """Scan servers one by one, keyed by host:port or ``localhost``. Optionally print the report."""
     all_results = {}
     progress_console = Console(stderr=True)
     prepared: list[tuple[dict, str | None, str | None]] = []
@@ -78,7 +85,8 @@ def run_scan(servers: list[dict], report: bool = True) -> dict:
                 all_results[key] = {"status": "error", "error": f"duplicate target {key}"}
                 continue
 
-            task = progress.add_task(f"Connecting to {key}...", total=None)
+            started = "Scanning" if server.get("local") else "Connecting to"
+            task = progress.add_task(f"{started} {key}...", total=None)
 
             def on_step(label: str, host=key, task=task):
                 progress.update(task, description=f"[{host}] Checking {label}...")
