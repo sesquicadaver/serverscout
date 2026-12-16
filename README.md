@@ -20,6 +20,15 @@ serverscout --host 1.2.3.4 --password mypass
 serverscout --host 1.2.3.4 --key ~/.ssh/id_rsa --json
 ```
 
+### This machine
+
+`--local` runs the same checks on the computer where serverscout is installed. Nothing is sent over SSH. The result key is `localhost`. Root sees firewall rules and process names; without root those checks say what they could not read.
+
+```bash
+serverscout --local
+serverscout --local --json
+```
+
 ### Several servers
 
 Describe hosts in a TOML file:
@@ -44,7 +53,7 @@ serverscout --inventory hosts.toml
 serverscout --inventory hosts.toml --group web --json
 ```
 
-`--json` prints `{"host:port": {"status": "ok", "results": {...}}}` for every target. IPv6 addresses are wrapped in brackets (`[2001:db8::1]:22`). Exit codes: `0` clean, `1` warnings or critical findings, `2` scan error (connection, auth, host key). With several hosts the worst code wins. SSH connect gives up after 10 seconds.
+`--json` prints `{"host:port": {"status": "ok", "results": {...}}}` for every remote target. IPv6 addresses are wrapped in brackets (`[2001:db8::1]:22`). A `--local` scan uses the key `localhost`. Exit codes: `0` clean, `1` warnings or critical findings, `2` scan error (connection, auth, host key). With several hosts the worst code wins. SSH connect gives up after 10 seconds.
 
 ## Python usage
 
@@ -55,6 +64,7 @@ results = scan(
     [
         {"host": "1.2.3.4", "key": "~/.ssh/id_rsa"},
         {"host": "5.6.7.8", "password": "mypass"},
+        {"local": True},
     ]
 )
 ```

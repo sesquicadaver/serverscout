@@ -9,9 +9,14 @@ class InventoryError(ValueError):
 
 
 def target_key(server: dict) -> str:
-    """Identity of one scan target: ``host:port``, IPv6 as ``[host]:port``."""
+    """Identity of one scan target: ``host:port``, IPv6 as ``[host]:port``.
+
+    A local scan is just ``localhost``. It does not open a port.
+    """
     if not isinstance(server, dict):
         raise ValueError("server entry must be a dict")
+    if server.get("local"):
+        return "localhost"
     host = server.get("host")
     if not isinstance(host, str) or not host.strip():
         raise ValueError("server entry has no host")

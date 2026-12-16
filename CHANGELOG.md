@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+- `--local` scans the machine running serverscout. The same checks run in a local shell, with no SSH session. The Python API is `{"local": true}`. The result key is `localhost`.
+
 ## 1.1.0
 
 ### Added

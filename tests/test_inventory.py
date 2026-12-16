@@ -74,6 +74,10 @@ def test_ipv6_target_key():
     assert target_key({"host": "::1", "port": 2222}) == "[::1]:2222"
 
 
+def test_local_target_key():
+    assert target_key({"local": True}) == "localhost"
+
+
 def test_missing_file(tmp_path):
     with pytest.raises(InventoryError, match="cannot read inventory"):
         load_inventory(tmp_path / "missing.toml")
